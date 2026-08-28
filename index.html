@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treasure Hunt - Jungle Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Nunito:wght@400;700&display=swap');
+
+        :root {
+            --jungle-dark: rgba(15, 36, 21, 0.9);
+            --jungle-card: rgba(26, 46, 31, 0.95);
+            --wood-dark: #3e2723;
+            --wood-light: #5d4037;
+            --gold: #f4d03f;
+            --gold-glow: rgba(244, 208, 63, 0.6);
+            --text-main: #e8f5e9;
+            --text-muted: #81c784;
+            --map-trail: #bcaaa4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        body {
+            /* Jungle background image with a dark green overlay to maintain contrast */
+            background: linear-gradient(var(--jungle-dark), var(--jungle-dark)), 
+                        url('https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=2000&auto=format&fit=crop') center/cover fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 3.5rem;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 6px;
+            margin-bottom: 2.5rem;
+            text-align: center;
+            text-shadow: 2px 4px 8px rgba(0,0,0,0.8), 0 0 20px var(--gold-glow);
+            border-bottom: 3px double var(--gold);
+            padding-bottom: 10px;
+        }
+
+        .teams-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            max-width: 1300px;
+            margin-bottom: 3rem;
+        }
+
+        .team-card {
+            background-color: var(--jungle-card);
+            border: 2px solid #2e7d32;
+            border-radius: 16px;
+            padding: 1.5rem;
+            width: 170px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.6), inset 0 0 15px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+        }
+
+        /* Subtle leaf/texture overlay on the cards */
+        .team-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('https://www.transparenttextures.com/patterns/wood-pattern.png');
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .team-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.8), 0 0 20px rgba(46, 125, 50, 0.5);
+            border-color: #4caf50;
+        }
+
+        .team-name {
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--gold);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            z-index: 1;
+        }
+
+        .piece-img {
+            width: 85px;
+            height: 85px;
+            margin-bottom: 1.5rem;
+            filter: drop-shadow(0px 6px 4px rgba(0,0,0,0.9));
+            z-index: 1;
+        }
+
+        /* Vertical Progress Bar - Treasure Map Style */
+        .progress-container {
+            display: flex;
+            flex-direction: column-reverse; /* Bottom to top */
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Dashed treasure map trail */
+        .progress-container::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            border-left: 3px dashed var(--map-trail);
+            z-index: 0;
+        }
+
+        .progress-step {
+            position: relative;
+            z-index: 1;
+            width: 90%;
+            text-align: center;
+            background-color: var(--wood-dark);
+            color: var(--text-muted);
+            padding: 6px 0;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: all 0.4s ease;
+            border: 2px solid #271410;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+        }
+
+        /* When the step is reached (like finding a gold coin) */
+        .progress-step.active {
+            background: linear-gradient(135deg, #f1c40f, #f39c12);
+            color: #4a2311;
+            border-color: #fffde7;
+            box-shadow: 0 0 15px var(--gold-glow), inset 0 2px 4px rgba(255,255,255,0.5);
+            text-shadow: none;
+            transform: scale(1.05);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .btn-ctrl {
+            flex: 1;
+            padding: 8px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border: 2px solid var(--wood-dark);
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: var(--wood-light);
+            color: var(--text-main);
+            box-shadow: 0 4px 0 var(--wood-dark);
+            transition: all 0.1s;
+        }
+
+        .btn-ctrl:hover {
+            background-color: #6d4c41;
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--wood-dark);
+        }
+        
+        .btn-ctrl:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 var(--wood-dark);
+        }
+
+        /* Reset Button */
+        .reset-btn {
+            padding: 15px 35px;
+            font-family: 'Cinzel', serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: linear-gradient(to bottom, #d32f2f, #b71c1c);
+            color: white;
+            border: 2px solid #ffcdd2;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #7f0000, 0 10px 20px rgba(0,0,0,0.5);
+            transition: all 0.1s;
+            letter-spacing: 2px;
+        }
+
+        .reset-btn:hover {
+            background: linear-gradient(to bottom, #ef5350, #c62828);
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #7f0000, 0 8px 15px rgba(0,0,0,0.5);
+        }
+
+        .reset-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #7f0000;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Treasure Hunt</h1>
+
+    <div class="teams-container" id="board">
+        <!-- Team cards injected via JS -->
+    </div>
+
+    <button class="reset-btn" onclick="resetAll()">Reset All Progress</button>
+
+    <script>
+        const teams = [
+            { id: 'rook', name: 'The Rook', img: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg' },
+            { id: 'knight', name: 'The Knight', img: 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg' },
+            { id: 'bishop', name: 'The Bishop', img: 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg' },
+            { id: 'king', name: 'The King', img: 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg' },
+            { id: 'queen', name: 'The Queen', img: 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg' },
+            { id: 'pawn', name: 'The Pawn', img: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg' }
+        ];
+
+        let progressState = {
+            rook: 0, knight: 0, bishop: 0, king: 0, queen: 0, pawn: 0
+        };
+
+        const levels = ["Round 1", "Round 2", "Round 3", "Complete!"];
+
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+
+            teams.forEach(team => {
+                const card = document.createElement('div');
+                card.className = 'team-card';
+                
+                card.innerHTML = `
+                    <div class="team-name">${team.name}</div>
+                    <img src="${team.img}" alt="${team.name}" class="piece-img">
+                    
+                    <div class="progress-container" id="progress-${team.id}">
+                        ${levels.map((level, index) => `
+                            <div class="progress-step" id="step-${team.id}-${index + 1}">${level}</div>
+                        `).join('')}
+                    </div>
+
+                    <div class="controls">
+                        <button class="btn-ctrl" onclick="updateProgress('${team.id}', -1)">-</button>
+                        <button class="btn-ctrl" onclick="updateProgress('${team.id}', 1)">+</button>
+                    </div>
+                `;
+                board.appendChild(card);
+            });
+            
+            updateAllVisuals();
+        }
+
+        function updateProgress(teamId, change) {
+            let current = progressState[teamId];
+            let newProgress = current + change;
+
+            if (newProgress < 0) newProgress = 0;
+            if (newProgress > 4) newProgress = 4;
+
+            progressState[teamId] = newProgress;
+            updateVisuals(teamId);
+        }
+
+        function updateVisuals(teamId) {
+            const currentLevel = progressState[teamId];
+            
+            for (let i = 1; i <= 4; i++) {
+                const stepElement = document.getElementById(`step-${teamId}-${i}`);
+                if (i <= currentLevel) {
+                    stepElement.classList.add('active');
+                } else {
+                    stepElement.classList.remove('active');
+                }
+            }
+        }
+
+        function updateAllVisuals() {
+            teams.forEach(team => updateVisuals(team.id));
+        }
+
+        function resetAll() {
+            if(confirm("Abandon the hunt? This will reset all team progress back to zero.")) {
+                for (let key in progressState) {
+                    progressState[key] = 0;
+                }
+                updateAllVisuals();
+            }
+        }
+
+        window.onload = renderBoard;
+    </script>
+</body>
+</html>
